@@ -1,0 +1,317 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+
+  /* Authentic Mashupkgrid brand palette (Electric Cyan & Cyber Cobalt matching logo.png) — R G B
+     triplets for Tailwind <alpha-value> support. */
+  --brand-50: 240 253 255;
+  --brand-100: 207 250 254;
+  --brand-200: 165 243 252;
+  --brand-300: 103 232 249;
+  --brand-400: 34 211 238;
+  --brand-500: 6 182 212;
+  --brand-600: 2 132 199;
+  --brand-700: 3 105 161;
+  --brand-800: 7 89 133;
+  --brand-900: 12 74 110;
+  --brand-950: 8 47 73;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+/* Public site (homepage, legal and auth pages): a light design with the MashupHost blue as the
+   brand scale, so shared primitives like <Button> and <Input> match it. Scoped to this wrapper —
+   the dashboard and tenant white-label theming (TenantThemeStyle) are untouched. The dark-variant
+   opt-out for this class lives in tailwind.config.ts. */
+.force-light {
+  color-scheme: light;
+  --brand-50: 239 246 255;
+  --brand-100: 219 234 254;
+  --brand-200: 191 219 254;
+  --brand-300: 147 197 253;
+  --brand-400: 96 165 250;
+  --brand-500: 59 130 246;
+  --brand-600: 37 99 235;
+  --brand-700: 29 78 216;
+  --brand-800: 30 64 175;
+  --brand-900: 30 58 138;
+  --brand-950: 23 37 84;
+}
+
+body {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Custom scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #334155;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
+}
+
+/* Utility background patterns */
+.bg-grid-pattern {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 242, 254, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 242, 254, 0.04) 1px, transparent 1px);
+}
+
+.dark .bg-grid-pattern {
+  background-image: 
+    linear-gradient(to right, rgba(0, 242, 254, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 242, 254, 0.05) 1px, transparent 1px);
+}
+
+.bg-radial-glow {
+  background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.15) 0%, transparent 70%);
+}
+
+.dark .bg-radial-glow {
+  background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.22) 0%, transparent 70%);
+}
+
+/* Custom styled range input */
+input[type="range"] {
+  accent-color: rgb(var(--brand-600));
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.03); }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 4s ease-in-out infinite;
+}
+
+/* ========================================================================= */
+/* FIBER OPTIC WIRE & ETHERNET ANIMATIONS */
+/* ========================================================================= */
+@keyframes fiber-laser-flow {
+  0% { stroke-dashoffset: 300; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.animate-fiber-laser {
+  stroke-dasharray: 28 14;
+  animation: fiber-laser-flow 1.4s linear infinite;
+}
+
+.animate-fiber-laser-fast {
+  stroke-dasharray: 18 12;
+  animation: fiber-laser-flow 0.8s linear infinite;
+}
+
+.animate-fiber-laser-reverse {
+  stroke-dasharray: 22 14;
+  animation: fiber-laser-flow 1.1s linear infinite reverse;
+}
+
+@keyframes ethernet-pulse {
+  0% { stroke-dashoffset: 200; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.animate-ethernet-pulse {
+  stroke-dasharray: 8 18;
+  animation: ethernet-pulse 0.9s linear infinite;
+}
+
+@keyframes led-blink-fast {
+  0%, 100% { opacity: 1; }
+  30% { opacity: 0.2; }
+  45% { opacity: 0.9; }
+  65% { opacity: 0.15; }
+  80% { opacity: 1; }
+}
+
+.animate-led-blink {
+  animation: led-blink-fast 0.5s ease-in-out infinite;
+}
+
+@keyframes photonic-glow {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(6, 182, 212, 0.7)); }
+  50% { filter: drop-shadow(0 0 16px rgba(6, 182, 212, 1)) drop-shadow(0 0 28px rgba(16, 185, 129, 0.8)); }
+}
+
+.animate-photonic-glow {
+  animation: photonic-glow 2.2s ease-in-out infinite;
+}
+
+/* Chart tokens */
+.viz {
+  --viz-surface: #ffffff;
+  --viz-grid: #e2e8f0;
+  --viz-series-1: #0284c7;
+  --viz-series-2: #10b981;
+}
+
+.dark .viz {
+  --viz-surface: #0f172a;
+  --viz-grid: #1e293b;
+  --viz-series-1: #38bdf8;
+  --viz-series-2: #059669;
+}
+
+/* Dashboard light mode (see tailwind.config.ts): charts take the light tokens even though the
+   root keeps its `dark` class. Declared after the dark rule so it wins at equal specificity. */
+.theme-light .viz {
+  --viz-surface: #ffffff;
+  --viz-grid: #e2e8f0;
+  --viz-series-1: #0284c7;
+  --viz-series-2: #10b981;
+}
+
+/* ========================================================================= */
+/* ADMIN DASHBOARD MODERN MICRO-ANIMATIONS & GLASSMORPHIC STYLES            */
+/* ========================================================================= */
+
+@keyframes gradient-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-gradient-flow {
+  background-size: 200% 200%;
+  animation: gradient-flow 12s ease infinite;
+}
+
+@keyframes fade-in-up {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-in-up-delay-1 {
+  animation: fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.08s forwards;
+  opacity: 0;
+}
+
+.animate-fade-in-up-delay-2 {
+  animation: fade-in-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards;
+  opacity: 0;
+}
+
+.animate-fade-in-up-delay-3 {
+  animation: fade-in-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.24s forwards;
+  opacity: 0;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.card-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg) translateX(-150%);
+  transition: none;
+  pointer-events: none;
+}
+
+.card-shimmer:hover::after {
+  animation: shimmer 1.2s ease-in-out;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes float-gentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-float-gentle {
+  animation: float-gentle 4s ease-in-out infinite;
+}
+
+.hover-lift-card {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hover-lift-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+/* The root <body> is dark for the dashboard; behind the light public pages that would show as a
+   navy band on iOS overscroll and on any page shorter than the viewport. */
+body:has(.force-light) {
+  background-color: #ffffff;
+}
+
+/* The self-install card prints on its own, without the dashboard around it. */
+@media print {
+  body:has(#install-card) * {
+    visibility: hidden;
+  }
+  #install-card,
+  #install-card * {
+    visibility: visible;
+  }
+  #install-card {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}

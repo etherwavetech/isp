@@ -1,0 +1,145 @@
+# Caddyfile for mashuphost.tech
+#
+# Certificates are issued over the ACME DNS-01 challenge via Cloudflare. DNS-01 is required
+# (not merely preferred) because of the *.mashuphost.tech wildcard below: Let's Encrypt will
+# not issue a wildcard over HTTP-01. That means Caddy needs the Cloudflare DNS module:
+#
+#   sudo caddy add-package github.com/caddy-dns/cloudflare
+#   sudo systemctl restart caddy
+#
+# and a scoped Cloudflare API token (Zone:DNS:Edit + Zone:Zone:Read on mashuphost.tech only)
+# exposed to the caddy service as CLOUDFLARE_API_TOKEN. See docs/deployment/README.md.
+{
+    email admin@mashuphost.tech
+    acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+    # Tenants' own domains (Settings → Domain management) get certificates on demand: before
+    # issuing one, Caddy asks the API whether the hostname is a verified custom domain, so an
+    # unknown name pointed at this server cannot trigger issuance.
+    on_demand_tls {
+        ask http://localhost:4000/api/v1/domains/tls-check
+    }
+}
+
+# For hosts reached DIRECTLY (Cloudflare grey cloud / DNS-only): api, captive, and the tenant wildcard.
+# X-Forwarded-For is REPLACED with the connecting peer, never appended to. Appending would let
+# a client send its own X-Forwarded-For and have it survive as the left-most entry, which is
+# what request.ip resolves to under TRUST_PROXY=true -- spoofing per-IP rate limiting and the
+# maintenance-mode IP allowlist.
+(proxy_headers) {
+    header_up Host {host}
+    header_up X-Real-IP {remote_host}
+    header_up X-Forwarded-For {remote_host}
+    header_up X-Forwarded-Proto {scheme}
+}
+
+# For hosts behind the Cloudflare proxy (orange cloud): the web surface.
+# There, {remote_host} is a Cloudflare edge node, so every visitor would look like Cloudflare.
+# CF-Connecting-IP carries the real client address and is set by Cloudflare's edge, which also
+# strips any client-supplied copy -- so it is trustworthy in a way a raw X-Forwarded-For is not.
+(proxy_headers_cf) {
+    header_up Host {host}
+    header_up X-Real-IP {http.request.header.CF-Connecting-IP}
+    header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+    header_up X-Forwarded-Proto {scheme}
+}
+
+(hardening) {
+    encode zstd gzip
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+        -X-Powered-By
+    }
+}
+
+# 1. Main website, ISP dashboard, and platform admin
+mashuphost.tech, www.mashuphost.tech, admin.mashuphost.tech {
+    import hardening
+    handle /api/* {
+        reverse_proxy localhost:4000 {
+            import proxy_headers_cf
+        }
+    }
+    handle {
+        reverse_proxy localhost:3000 {
+            import proxy_headers_cf
+        }
+    }
+}
+
+# 2. Customer super app ("FiberConnect")
+app.mashuphost.tech {
+    import hardening
+    # Guard against double-prefixing. An unguarded `rewrite * /app{uri}` turns "/" into
+    # "/app/", Next.js 308-redirects that to "/app", and the browser's follow-up request
+    # gets rewritten again into "/app/app". Skipping the rewrite when the path is already
+    # under /app lets that redirect land.
+    @needs_prefix not path /app /app/*
+    rewrite @needs_prefix /app{uri}
+    reverse_proxy localhost:3000 {
+        import proxy_headers_cf
+    }
+}
+
+# 3. Dedicated Wi-Fi hotspot captive portal
+# captive.mashuphost.tech is reached DIRECTLY (DNS-only / Grey Cloud) to eliminate Cloudflare
+# CDN proxying — this permanently prevents tunnel apps (HA Tunnel, HTTP Injector) from abusing
+# the captive portal domain as a WebSocket bug host.
+captive.mashuphost.tech {
+    import hardening
+    reverse_proxy localhost:3000 {
+        import proxy_headers
+    }
+}
+
+wifi.mashuphost.tech, portal.mashuphost.tech {
+    import hardening
+    @needs_prefix not path /vouchers /vouchers/*
+    rewrite @needs_prefix /vouchers{uri}
+    reverse_proxy localhost:3000 {
+        import proxy_headers_cf
+    }
+}
+
+# 4. Fastify REST API and M-Pesa callback webhooks.
+# Reached directly without Cloudflare proxy for real client IPs and webhook callbacks.
+api.mashuphost.tech {
+    import hardening
+    reverse_proxy localhost:4000 {
+        import proxy_headers
+    }
+}
+
+# 5. Wildcard multi-tenant subdomains. Listed last: Caddy matches the most specific site
+# block first, so the explicit hosts above still win.
+*.mashuphost.tech {
+    import hardening
+    reverse_proxy localhost:3000 {
+        import proxy_headers
+    }
+}
+
+# 6. Tenants' custom domains (wifi.acme.co.ke CNAMEd to acme.mashuphost.tech). No site block can
+# name them in advance, so this catch-all serves any HTTPS host the API vouches for (see
+# on_demand_tls above). The certificate comes over the HTTP-01 / TLS-ALPN challenge, not the
+# Cloudflare DNS challenge: the tenant's DNS zone is theirs, not ours. Port 80 must therefore be
+# reachable from the internet for these hosts. Listed last so every explicit host above wins.
+https:// {
+    import hardening
+    tls {
+        on_demand
+        issuer acme
+    }
+    handle /api/* {
+        reverse_proxy localhost:4000 {
+            import proxy_headers
+        }
+    }
+    handle {
+        reverse_proxy localhost:3000 {
+            import proxy_headers
+        }
+    }
+}

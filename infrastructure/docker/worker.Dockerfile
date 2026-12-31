@@ -1,0 +1,46 @@
+FROM node:22-slim AS base
+# Prisma's query and schema engines link against OpenSSL. The -slim images omit it, and
+# without it engine loading fails with a non-JSON error that surfaces as the unhelpful
+# "Could not parse schema engine response". Alpine hits the same class of problem through
+# musl, which is why this is Debian rather than alpine.
+RUN apt-get update  && apt-get install -y --no-install-recommends openssl ca-certificates  && rm -rf /var/lib/apt/lists/*
+RUN corepack enable
+WORKDIR /repo
+
+# Every workspace manifest must be present before `pnpm install --frozen-lockfile`, or pnpm
+# refuses the lockfile (it has an importer for each of these projects).
+FROM base AS deps
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/worker/package.json apps/worker/package.json
+COPY apps/web/package.json apps/web/package.json
+COPY packages/ai/package.json packages/ai/package.json
+COPY packages/auth/package.json packages/auth/package.json
+COPY packages/billing/package.json packages/billing/package.json
+COPY packages/config/package.json packages/config/package.json
+COPY packages/database/package.json packages/database/package.json
+COPY packages/network/package.json packages/network/package.json
+COPY packages/payments/package.json packages/payments/package.json
+COPY packages/radius/package.json packages/radius/package.json
+COPY packages/shared/package.json packages/shared/package.json
+COPY packages/sms/package.json packages/sms/package.json
+COPY packages/support/package.json packages/support/package.json
+COPY packages/whatsapp/package.json packages/whatsapp/package.json
+RUN pnpm install --frozen-lockfile
+
+FROM deps AS build
+COPY . .
+RUN pnpm --filter @mashupkgrid/database generate
+
+FROM base AS runtime
+ENV NODE_ENV=production
+COPY --from=build /repo /repo
+WORKDIR /repo/apps/worker
+# The workspace packages under packages/* are source-only: their package.json "main" points
+# at ./src/index.ts and none of them has a build step. So `node dist/server.js` resolves
+# @mashupkgrid/* to raw TypeScript, Node strips the types, and the relative "./errors.js"
+# specifiers TS emits for NodeNext then fail against the .ts files actually on disk.
+# tsx resolves and compiles those on the fly, which is how the repo is designed to be
+# consumed -- apps/web does the equivalent via Next's transpilePackages.
+# The tsc build above is kept purely as a type check; its dist output is not run.
+CMD ["./node_modules/.bin/tsx", "src/index.ts"]
